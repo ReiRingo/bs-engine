@@ -1,5 +1,6 @@
 #include <stdio.h>
-#include "include/raylib.h"
+#define ENTITY_SIZE 50
+#include "include/bullshit.h"
 
 int main(void)
 {
@@ -14,8 +15,9 @@ int main(void)
      * Window and game loop
      * (for testing)
      */
-    InitWindow(windowWidth, windowHeight, "Test Programme");
-    SetTargetFPS(60);
+    bsWindowInit(windowWidth, windowHeight, "Test", 60);
+
+    bsEntityPoolInit();
 
     while (!WindowShouldClose())
     {
@@ -34,7 +36,7 @@ int main(void)
      * Clean up
      * (for testing)
      */
-    CloseWindow();
+    bsWindowEnd();
 
     return 0;
 }

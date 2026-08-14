@@ -8,6 +8,14 @@
 /* --- defines --- */
 #define IS_EVEN(n) (((n) & 1) == 0)
 
+#ifndef ENTITY_SIZE
+#define ENTITY_SIZE 500
+#endif
+
+#ifndef SPRPOOL_SIZE
+#define SPRPOOL_SIZE 500
+#endif
+
 /* --- enumeration types --- */
 enum
 {
@@ -17,6 +25,11 @@ enum
 enum
 {
     FONTF_AVAILABLE = 1
+};
+
+enum
+{
+    ENTITYF_AVAILABLE = 1
 };
 
 /* --- types --- */
@@ -39,6 +52,17 @@ struct bsFont
     Font font_idx;
 };
 
+struct bsEntityPool
+{
+    float x[ENTITY_SIZE];
+    float y[ENTITY_SIZE];
+    int spriteId[ENTITY_SIZE];
+    unsigned int flags[ENTITY_SIZE];
+    bsCreateFn createFunction[ENTITY_SIZE];
+    bsStepFn stepFunction[ENTITY_SIZE];
+    bsStepFn drawFunction[ENTITY_SIZE];
+};
+
 /* --- global variables --- */
 Color bsInternalDrawColour = WHITE;
 unsigned char bsInternalDrawAlpha = 255;
@@ -48,6 +72,11 @@ unsigned int internalCurrentRoomSize[2] =
     640u,
     480u
 };
+
+struct bsEntityPool bsInternalEntityPool = {0};
+int bsInternalEntityPoolCursor = 0;
+
+Texture2D bsInternalSpritePool[SPRPOOL_SIZE] = {0};
 
 /* --- functions --- */
 
@@ -133,6 +162,81 @@ static inline bool bsFontDestroy(struct bsFont *font)
     }
 
     return true;
+}
+
+static inline Texture2D *bsSpritePoolGet(int index)
+{
+    if (index < 0 || index >= SPRPOOL_SIZE)
+    {
+        return NULL;
+    }
+
+    if (IsTextureValid(bsInternalSpritePool[index]))
+    {
+        return &bsInternalSpritePool[index];
+    }
+
+    return NULL;
+}
+
+static inline bool bsEntityIsAvailable(int entitySlot)
+{
+    if (entitySlot < 0 || entitySlot >= ENTITY_SIZE)
+    {
+        return false;
+    }
+
+    return bsInternalEntityPool.flags[entitySlot] & ENTITYF_AVAILABLE;
+}
+
+static inline Vector2 bsEntityGetPosition(int entitySlot)
+{
+    if (entitySlot < 0 || entitySlot >= ENTITY_SIZE)
+    {
+        return (Vector2){0.0f, 0.0f};
+    }
+
+    return (Vector2){bsInternalEntityPool.x[entitySlot], bsInternalEntityPool.y[entitySlot]};
+}
+
+static inline int bsEntityGetSpriteId(int entitySlot)
+{
+    if (entitySlot < 0 || entitySlot >= ENTITY_SIZE)
+    {
+        return -1;
+    }
+
+    return bsInternalEntityPool.spriteId[entitySlot];
+}
+
+void bsInternalAutoDraw(int entitySlot, float deltaTime)
+{
+    if (entitySlot < 0 || entitySlot >= ENTITY_SIZE)
+    {
+        return;
+    }
+
+    Vector2 entPos = bsEntityGetPosition(entitySlot);
+    int entSprId = bsEntityGetSpriteId(entitySlot);
+    
+    if (entSprId >= 0 && entSprId < SPRPOOL_SIZE)
+    {
+        Texture2D *entSpr = bsSpritePoolGet(entSprId);
+
+        if (entSpr)
+        {
+            DrawTexture(*entSpr, (int)entPos.x, (int)entPos.y, WHITE);
+        }
+    }
+}
+
+static inline void bsEntityPoolInit(void)
+{
+    for (int i = 0; i < ENTITY_SIZE; i += 1)
+    {
+        bsInternalEntityPool.spriteId[i] = -1;
+        bsInternalEntityPool.drawFunction[i] = &bsInternalAutoDraw;
+    }
 }
 
 #endif /* BULLSHIT_H */
